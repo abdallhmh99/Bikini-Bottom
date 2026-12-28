@@ -1,0 +1,28 @@
+# Workspace settings and generated files specific to this computer
+/.vscode/
+/.obsidian/
+/Underwater/src/.vscode/
+/Underwater/.vscode/*
+!/Underwater/.vscode/settings.json
+**/.vs/
+**/build/
+*.o
+*.obj
+*.pdb
+*.exe
+!/Underwater/SeaFloor.exe
+*.zip
+*.log
+Thumbs.db
+.DS_Store
+.env
+.env.*
+
+# Keep design notes and reference material local
+/concepts_brief.md
+/graphify-out/
+/planning/*
+!/planning/results/
+/planning/results/*
+!/planning/results/overview.png
+!/planning/results/trench.png
