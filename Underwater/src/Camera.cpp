@@ -14,19 +14,27 @@ void Camera::move(float forward, float side, float up) {
         x = -distance * sinf(angle);
         z =  distance * cosf(angle);
         y = -radius * sinf(pitch * pi / 180);
+        // ارفع كاميرا الدوران فوق أسطح الحي إذا مرّت من جهته.
+        if (inNeighborhood(x,z) && y < 10) {
+            y = 10;
+            pitch = -atan2f(y, distance) * 180 / pi;
+            radius = sqrtf(y*y + distance*distance);
+        }
         return;
     }
 
-    float nextX = x + forward * sinf(angle) + side * cosf(angle);
-    float nextZ = z - forward * cosf(angle) + side * sinf(angle);
-    nextX = std::clamp(nextX, -65.0f, 65.0f);
-    nextZ = std::clamp(nextZ, -65.0f, 65.0f);
-    // تمنع الجدران الحادة الخروج من الخندق قبل الصعود.
-    if (floorHeight(nextX, nextZ) < y - 0.35f) {
-        x = nextX;
-        z = nextZ;
+    // خطوات قصيرة حتى لا تتجاوز الكاميرا بابًا رقيقًا عند الحركة السريعة.
+    float dx = forward * sinf(angle) + side * cosf(angle);
+    float dz = -forward * cosf(angle) + side * sinf(angle);
+    int steps = std::max(1, int(ceilf((fabsf(dx)+fabsf(dz)+fabsf(up))/0.18f)));
+    for (int i = 0; i < steps; ++i) {
+        float nx = std::clamp(x + dx/steps, -65.0f, 65.0f);
+        float nz = std::clamp(z + dz/steps, -65.0f, 65.0f);
+        if (dx && floorHeight(nx,z) < y-0.35f && !blockedByNeighborhood(nx,y,z)) x = nx;
+        if (dz && floorHeight(x,nz) < y-0.35f && !blockedByNeighborhood(x,y,nz)) z = nz;
+        float ny = std::clamp(y + up/steps, floorHeight(x,z) + 0.8f, 26.0f);
+        if (ny != y && !blockedByNeighborhood(x,ny,z)) y = ny;
     }
-    y = std::clamp(y + up, floorHeight(x, z) + 0.8f, 26.0f);
 }
 
 void Camera::apply() const {

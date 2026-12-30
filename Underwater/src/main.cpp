@@ -1,5 +1,6 @@
 #include "World.h"
 #include <windowsx.h>
+#include <exception>
 
 Camera camera;
 bool keys[256] = {};
@@ -7,16 +8,21 @@ float timeInWater = 0;
 
 void update(float dt) {
     float speed = (keys[VK_SHIFT] ? 16 : 7) * dt;
+    if (!camera.orbit && !keys[VK_SHIFT] && camera.y < 4 &&
+        inNeighborhood(camera.x,camera.z)) speed = 3 * dt;
     float side = (keys['D'] - keys['A']) * speed;
     float up = (keys['E'] - keys['Q']) * speed;
     camera.turn((keys[VK_RIGHT] - keys[VK_LEFT]) * 65 * dt,
                 (keys[VK_UP] - keys[VK_DOWN]) * 65 * dt);
     if (camera.orbit) camera.turn(side * 5, -up * 4);
     camera.move((keys['W'] - keys['S']) * speed, side, up);
+    updateDoors(dt, camera);
     timeInWater += dt;
 }
 
 void selectView(int key) {
+    if (key >= '5' && key <= '8') neighborhoodView(camera,key);
+    if (key == 'F' || key == 'L') interact(camera,key);
     if (key == '1' || key == 'R') camera = Camera{};
     if (key == '2') {
         camera = Camera{};
@@ -105,7 +111,7 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
     RECT size = {0, 0, h * 16 / 9, h};
     AdjustWindowRect(&size, WS_OVERLAPPEDWINDOW, FALSE);
     HWND window = CreateWindowW(wc.lpszClassName,
-        L"Sea Floor    |    1  Free view     2  Orbit     3 / 4  Trenches    |    WASD   Q / E   Drag   Esc",
+        L"Sea Floor   |   1 Overview   2 Orbit   3/4 Trenches   5 Street   6/7/8 Homes   F Door   L Light   WASD   Q/E   Esc",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
         size.right - size.left, size.bottom - size.top, nullptr, nullptr, app, nullptr);
     if (!window) return 1;
@@ -115,6 +121,13 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
         MessageBoxW(window, L"Could not start OpenGL.", L"Sea Floor", MB_ICONERROR);
         return 1;
     }
+    try {
+        loadNeighborhood();
+    } catch (const std::exception& error) {
+        MessageBoxA(window, error.what(), "Cannot load neighborhood", MB_ICONERROR);
+        return 1;
+    }
+    selectView('5');
     ShowWindow(window, show);
     SetTimer(window, 1, 16, nullptr);
     ULONGLONG last = GetTickCount64();

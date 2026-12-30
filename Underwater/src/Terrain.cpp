@@ -123,13 +123,9 @@ static void drawRoads() {
     }
     glEnd();
     glBegin(GL_QUAD_STRIP);
-    glVertex3f(-40, 0.04f, 17); glVertex3f(-40, 0.04f, 19);
+    glVertex3f(-45, 0.04f, 15); glVertex3f(-45, 0.04f, 17);
     glVertex3f(-18, 0.04f, 15); glVertex3f(-16, 0.04f, 17);
     glVertex3f(-8.5f, 0.04f, -5); glVertex3f(-6, 0.04f, -5);
-    glEnd();
-    glBegin(GL_QUADS);
-    glVertex3f(-24, 0.04f, 4.5f); glVertex3f(-24, 0.04f, 6.3f);
-    glVertex3f(-13, 0.04f, 8.8f); glVertex3f(-13, 0.04f, 7);
     glEnd();
 }
 

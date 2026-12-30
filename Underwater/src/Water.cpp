@@ -162,9 +162,10 @@ void drawScene(const Camera& camera, int width, int height, float time) {
     seaweed(-12, 20, 1.3f, time);
     seaweed(-46, -14, 2.4f, time);
     seaweed(32, -16, 2.8f, time);
+    drawNeighborhood();
     glEnable(GL_BLEND);
     glDepthMask(GL_FALSE);
-    bubbles(camera, -34, 7, time);
+    bubbles(camera, -36, 4, time);
     bubbles(camera, 32, 0, time);
     bubbles(camera, 7, trenchCenter(7), time);
     bubbles(camera, -6, trenchCenter(-6), time);

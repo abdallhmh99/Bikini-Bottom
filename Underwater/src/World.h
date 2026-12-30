@@ -1,6 +1,8 @@
 #pragma once
 
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <GL/gl.h>
@@ -27,4 +29,11 @@ float trenchCenter(float x);
 float farTrench(float x);
 float floorHeight(float x, float z);
 void drawTerrain(float time);
+void loadNeighborhood();
+void drawNeighborhood();
+void neighborhoodView(Camera& camera, int key);
+void interact(const Camera& camera, int key);
+void updateDoors(float dt, const Camera& camera);
+bool blockedByNeighborhood(float x, float y, float z);
+bool inNeighborhood(float x, float z);
 void drawScene(const Camera& camera, int width, int height, float time);

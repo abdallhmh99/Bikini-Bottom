@@ -1,0 +1,221 @@
+newmtl Amber
+Kd 0.948965 0.325037 0.012664
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Citrus
+Kd 1.000000 1.000000 1.000000
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+map_Kd ../Textures/Citrus.bmp
+
+newmtl Honey
+Kd 1.000000 0.638779 0.163641
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Floorboards
+Kd 1.000000 1.000000 1.000000
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+map_Kd ../Textures/Floorboards.bmp
+
+newmtl Ink
+Kd 0.010398 0.037029 0.093876
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Steel
+Kd 0.063815 0.208360 0.442323
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Edge
+Kd 0.267358 0.487765 0.687031
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl LagoonGlass
+Kd 1.000000 1.000000 1.000000
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+map_Kd ../Textures/LagoonGlass.bmp
+
+newmtl Leaf
+Kd 0.113921 0.436813 0.025371
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Lime
+Kd 0.368591 0.701169 0.030257
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Pine
+Kd 0.016068 0.238828 0.063815
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl BlueDoor
+Kd 1.000000 1.000000 1.000000
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+map_Kd ../Textures/BlueDoor.bmp
+
+newmtl Walnut
+Kd 0.246800 0.061907 0.019918
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Oak
+Kd 0.505432 0.170138 0.038473
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Maple
+Kd 0.843370 0.378676 0.096266
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Snow
+Kd 1.000000 0.948965 0.851252
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Teal
+Kd 0.005522 0.464741 0.425905
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Aqua
+Kd 0.108711 0.759300 0.573159
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Glow
+Kd 1.000000 0.744530 0.227137
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Red
+Kd 0.804559 0.060032 0.054592
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Cream
+Kd 1.000000 0.875138 0.585973
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Sun
+Kd 1.000000 0.523443 0.011881
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Plum
+Kd 0.238828 0.054592 0.180144
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Coral
+Kd 1.000000 0.176774 0.116576
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl TV
+Kd 0.030257 0.056374 0.106156
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Screen
+Kd 0.116576 0.238828 0.275833
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Carpet
+Kd 1.000000 1.000000 1.000000
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+map_Kd ../Textures/Carpet.bmp
+
+newmtl Clay
+Kd 0.625345 0.111299 0.031551
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Pink
+Kd 1.000000 0.315763 0.399293
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Turquoise
+Kd 0.004560 0.242796 0.275833
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Slate
+Kd 0.080219 0.133209 0.238828
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2

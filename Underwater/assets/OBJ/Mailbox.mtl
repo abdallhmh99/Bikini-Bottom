@@ -1,0 +1,41 @@
+newmtl Oak
+Kd 0.505432 0.170138 0.038473
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Maple
+Kd 0.843370 0.378676 0.096266
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Steel
+Kd 0.063815 0.208360 0.442323
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Ink
+Kd 0.010398 0.037029 0.093876
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Red
+Kd 0.804559 0.060032 0.054592
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2
+
+newmtl Edge
+Kd 0.267358 0.487765 0.687031
+Ks 0.06 0.06 0.06
+Ns 18
+d 1
+illum 2

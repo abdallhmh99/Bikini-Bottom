@@ -8,6 +8,7 @@
 **/build/
 *.o
 *.obj
+!/Underwater/assets/OBJ/*.obj
 *.pdb
 *.exe
 !/Underwater/SeaFloor.exe
