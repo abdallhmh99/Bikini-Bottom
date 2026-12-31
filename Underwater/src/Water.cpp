@@ -1,4 +1,5 @@
 #include "World.h"
+#include "Park.h"
 
 // نكرر خمس بتلات حول المركز. نصف القطر يتغير مع الزاوية.
 static void flower(float x, float y, float size) {
@@ -145,8 +146,14 @@ void drawScene(const Camera& camera, int width, int height, float time) {
 
     glMatrixMode(GL_PROJECTION);
     glLoadIdentity();
-    float fogEnd = 86 - 60 * depth;
-    gluPerspective(52, aspect, 0.15, fogEnd);
+    // وسّع مدى الرؤية بالتدريج عند الابتعاد عن المدينة في المنظر العام.
+    float overview = std::clamp((camera.z - 40) / 22, 0.0f, 1.0f) * (1 - depth);
+    float fogEnd = 86 - 60 * depth + 15 * overview;
+    // حافظ على عرض المشهد عند تضييق النافذة حتى لا تُقصّ بيوت اليسار.
+    float viewAngle = 52;
+    if (aspect < 16.0f/9)
+        viewAngle = 2 * atanf(tanf(26 * pi / 180) * (16.0f/9) / aspect) * 180 / pi;
+    gluPerspective(viewAngle, aspect, 0.15, fogEnd);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
     camera.apply();
@@ -154,7 +161,7 @@ void drawScene(const Camera& camera, int width, int height, float time) {
     glEnable(GL_FOG);
     glFogi(GL_FOG_MODE, GL_LINEAR);
     glFogfv(GL_FOG_COLOR, water);
-    glFogf(GL_FOG_START, 37 - 35 * depth);
+    glFogf(GL_FOG_START, 37 - 35 * depth + 15 * overview);
     glFogf(GL_FOG_END, fogEnd);
 
     glDisable(GL_BLEND);
@@ -162,6 +169,7 @@ void drawScene(const Camera& camera, int width, int height, float time) {
     seaweed(-12, 20, 1.3f, time);
     seaweed(-46, -14, 2.4f, time);
     seaweed(32, -16, 2.8f, time);
+    drawPark();
     drawNeighborhood();
     glEnable(GL_BLEND);
     glDepthMask(GL_FALSE);

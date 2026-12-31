@@ -1,4 +1,9 @@
 #include "World.h"
+#include "Park.h"
+
+static bool blocked(float x, float y, float z) {
+    return blockedByNeighborhood(x,y,z) || blockedByPark(x,y,z);
+}
 
 void Camera::turn(float horizontal, float vertical) {
     yaw += horizontal;
@@ -14,9 +19,10 @@ void Camera::move(float forward, float side, float up) {
         x = -distance * sinf(angle);
         z =  distance * cosf(angle);
         y = -radius * sinf(pitch * pi / 180);
-        // ارفع كاميرا الدوران فوق أسطح الحي إذا مرّت من جهته.
-        if (inNeighborhood(x,z) && y < 10) {
-            y = 10;
+        // نرفع كاميرا الدوران فوق المباني والألعاب.
+        float clearance = inPark(x,z) ? 11 : (inNeighborhood(x,z) ? 10 : 0);
+        if (y < clearance) {
+            y = clearance;
             pitch = -atan2f(y, distance) * 180 / pi;
             radius = sqrtf(y*y + distance*distance);
         }
@@ -30,10 +36,10 @@ void Camera::move(float forward, float side, float up) {
     for (int i = 0; i < steps; ++i) {
         float nx = std::clamp(x + dx/steps, -65.0f, 65.0f);
         float nz = std::clamp(z + dz/steps, -65.0f, 65.0f);
-        if (dx && floorHeight(nx,z) < y-0.35f && !blockedByNeighborhood(nx,y,z)) x = nx;
-        if (dz && floorHeight(x,nz) < y-0.35f && !blockedByNeighborhood(x,y,nz)) z = nz;
+        if (dx && floorHeight(nx,z) < y-0.35f && !blocked(nx,y,z)) x = nx;
+        if (dz && floorHeight(x,nz) < y-0.35f && !blocked(x,y,nz)) z = nz;
         float ny = std::clamp(y + up/steps, floorHeight(x,z) + 0.8f, 26.0f);
-        if (ny != y && !blockedByNeighborhood(x,ny,z)) y = ny;
+        if (ny != y && !blocked(x,ny,z)) y = ny;
     }
 }
 

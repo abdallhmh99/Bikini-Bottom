@@ -1,4 +1,5 @@
 #include "World.h"
+#include "Park.h"
 #include <windowsx.h>
 #include <exception>
 
@@ -9,7 +10,7 @@ float timeInWater = 0;
 void update(float dt) {
     float speed = (keys[VK_SHIFT] ? 16 : 7) * dt;
     if (!camera.orbit && !keys[VK_SHIFT] && camera.y < 4 &&
-        inNeighborhood(camera.x,camera.z)) speed = 3 * dt;
+        (inNeighborhood(camera.x,camera.z) || inPark(camera.x,camera.z))) speed = 3 * dt;
     float side = (keys['D'] - keys['A']) * speed;
     float up = (keys['E'] - keys['Q']) * speed;
     camera.turn((keys[VK_RIGHT] - keys[VK_LEFT]) * 65 * dt,
@@ -17,13 +18,26 @@ void update(float dt) {
     if (camera.orbit) camera.turn(side * 5, -up * 4);
     camera.move((keys['W'] - keys['S']) * speed, side, up);
     updateDoors(dt, camera);
+    updatePark(dt);
     timeInWater += dt;
 }
 
 void selectView(int key) {
     if (key >= '5' && key <= '8') neighborhoodView(camera,key);
-    if (key == 'F' || key == 'L') interact(camera,key);
-    if (key == '1' || key == 'R') camera = Camera{};
+    if (key == '9' || key == '0') parkView(camera,key);
+    if (key == 'F' || key == 'L') {
+        if (inPark(camera.x,camera.z)) parkControl(camera,key);
+        else interact(camera,key);
+    }
+    if (key == '1' || key == 'R') {
+        // منظر المدينة من جهة المرفأ. يبقى الحي يسارًا وموقع المطعم في الوسط.
+        camera = Camera{};
+        camera.x = -12;
+        camera.y = 18;
+        camera.z = 62;
+        camera.yaw = 9;
+        camera.pitch = -17;
+    }
     if (key == '2') {
         camera = Camera{};
         camera.orbit = true;
@@ -111,7 +125,7 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
     RECT size = {0, 0, h * 16 / 9, h};
     AdjustWindowRect(&size, WS_OVERLAPPEDWINDOW, FALSE);
     HWND window = CreateWindowW(wc.lpszClassName,
-        L"Sea Floor   |   1 Overview   2 Orbit   3/4 Trenches   5 Street   6/7/8 Homes   F Door   L Light   WASD   Q/E   Esc",
+        L"Sea Floor   |   1 Overview   2 Orbit   3/4 Trenches   5 Street   6/7/8 Homes   9 Park   0 Booth   F/L Controls   WASD   Q/E   Esc",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
         size.right - size.left, size.bottom - size.top, nullptr, nullptr, app, nullptr);
     if (!window) return 1;
@@ -123,11 +137,12 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
     }
     try {
         loadNeighborhood();
+        loadPark();
     } catch (const std::exception& error) {
-        MessageBoxA(window, error.what(), "Cannot load neighborhood", MB_ICONERROR);
+        MessageBoxA(window, error.what(), "Cannot load scene", MB_ICONERROR);
         return 1;
     }
-    selectView('5');
+    selectView('1');
     ShowWindow(window, show);
     SetTimer(window, 1, 16, nullptr);
     ULONGLONG last = GetTickCount64();
