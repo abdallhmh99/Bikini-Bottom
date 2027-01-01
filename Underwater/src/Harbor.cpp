@@ -2,6 +2,8 @@
 #include "Model.h"
 #include "Shapes.h"
 
+#include "BoatCar.h"
+
 static Model boat;
 static constexpr float spacing = 3.6f;
 
@@ -17,7 +19,7 @@ static bool tracking = false;
 void loadHarbor() {
     padZ = trenchCenter(padX);
     // نحمّل النموذج مرة واحدة ونرسمه في أربعة مواضع.
-    loadModel(boat, "BoatCar");
+    loadModel(boat,"BoatCar");
 }
 
 static void shadow() {
@@ -44,23 +46,29 @@ void drawParking() {
         block(i*spacing,0.012f,0,0.115f,0.018f,5.7f,cream);
     block(0,0.012f,2.85f,4*spacing+0.115f,0.018f,0.115f,cream);
 
-    for (int i=0; i<4; ++i) {
-        glPushMatrix();
-        glTranslatef((i-1.5f)*spacing,0,0);
-        shadow();
-        drawMesh(boat.fixed);
-        glPopMatrix();
-    }
-    // نرسم الزجاج بعد الهياكل حتى تظهر المقاعد من خلفه.
-    glEnable(GL_BLEND);
-    glDepthMask(GL_FALSE);
-    for (int i=0; i<4; ++i) {
-        glPushMatrix();
-        glTranslatef((i-1.5f)*spacing,0,0);
-        drawMesh(boat.glass,0.30f);
-        glPopMatrix();
-    }
     glPopAttrib();
+}
+
+// نرسم القوارب في أماكنها الحالية ثم الزجاج الشفاف.
+static void drawCars() {
+    for (int pass=0;pass<2;pass++) {
+        if (pass==1) {
+            glEnable(GL_BLEND);
+            glDepthMask(GL_FALSE);
+        }
+        for (const BoatCar& car : cars) {
+            glPushMatrix();
+            glTranslatef(car.x,.045f,car.z);
+            glRotatef(-car.yaw,0,1,0);
+            if (pass==0) {
+                shadow();
+                drawMesh(boat.fixed);
+            } else drawMesh(boat.glass,.3f);
+            glPopMatrix();
+        }
+    }
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
 }
 
 void drawLaunchButton(bool busy) {
@@ -83,13 +91,8 @@ bool inHarbor(float x, float z) {
 }
 
 bool blockedByHarbor(float x, float y, float z) {
-    if (inHarbor(x,z) && y<2.2f) {
-        if (fabsf(x-buttonX)<0.8f && fabsf(z-buttonZ)<0.65f && y<1.7f) return true;
-        for (int i=0; i<4; ++i) {
-            float center = (i-1.5f)*spacing;
-            if (fabsf(x-center)<1.24f && fabsf(z-parkingZ)<2.5f) return true;
-        }
-    }
+    if (y<2.2f && blocksCar(x,z)) return true;
+    if (fabsf(x-buttonX)<.8f && fabsf(z-buttonZ)<.65f && y<1.7f) return true;
     float distance = hypotf(x-padX,z-padZ);
     if (distance<2.5f && y<padY+0.38f) return true;
     if (hypotf(x-padX-0.61f,z-padZ-1.8f)<0.6f && y<padY+2.9f) return true;
@@ -144,7 +147,7 @@ void updateHarbor(Camera& camera, float dt) {
     if (wasFlying && !launch.flying) {
         // بعد خروج الصاروخ من مجال الرؤية نعيد تجهيز المنصة.
         launch.seconds = 0;
-        if (tracking || blockedByHarbor(camera.x,camera.y,camera.z))
+        if (tracking || (driver<0 && camera.y<0 && blockedByHarbor(camera.x,camera.y,camera.z)))
             harborView(camera,'B');
     }
     if (tracking) followRocket(camera);
@@ -167,6 +170,7 @@ void drawHarbor(float time) {
     glTranslatef(0,0,parkingZ);
     drawParking();
     glPopMatrix();
+    drawCars();
     glPushMatrix();
     glTranslatef(buttonX,0,buttonZ);
     drawLaunchButton(launch.flying);

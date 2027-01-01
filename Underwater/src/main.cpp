@@ -1,6 +1,7 @@
 #include "World.h"
 #include "Park.h"
 #include "Harbor.h"
+#include "BoatCar.h"
 #include "Restaurant.h"
 #include <stdexcept>
 #include <windowsx.h>
@@ -10,7 +11,7 @@ Camera camera;
 bool keys[256] = {};
 float timeInWater = 0;
 
-void update(float dt) {
+static void walk(float dt) {
     float speed = (keys[VK_SHIFT] ? 16 : 7) * dt;
     if (!camera.orbit && !keys[VK_SHIFT] && camera.y < 4 &&
         (inNeighborhood(camera.x,camera.z) || inPark(camera.x,camera.z) ||
@@ -23,6 +24,11 @@ void update(float dt) {
                 (keys[VK_UP] - keys[VK_DOWN]) * 65 * dt);
     if (camera.orbit) camera.turn(side * 5, -up * 4);
     camera.move((keys['W'] - keys['S']) * speed, side, up);
+}
+
+void update(float dt) {
+    if (driver>=0) drive(camera,keys,dt);
+    else walk(dt);
     updateDoors(dt, camera);
     restaurant.update(dt,camera.x,camera.z-restaurantZ);
     updatePark(dt);
@@ -31,6 +37,9 @@ void update(float dt) {
 }
 
 void selectView(int key) {
+    if (key=='G') {useCar(camera); return;}
+    if (driver>=0) return;
+    if (key=='P') {findCar(camera); return;}
     if (key=='M' || key=='N') {
         stopTracking();
         camera = Camera{};
@@ -151,7 +160,7 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
     RECT size = {0, 0, h * 16 / 9, h};
     AdjustWindowRect(&size, WS_OVERLAPPEDWINDOW, FALSE);
     HWND window = CreateWindowW(wc.lpszClassName,
-        L"Sea Floor | 1 City  2 Orbit  3/4 Trenches  5-8 Homes  9/0 Park  N Restaurant  M Entrance  H Harbor  B Button  T Track  F Action  L Lights",
+        L"Sea Floor | 1 City  2 Orbit  3/4 Trenches  5-8 Homes  9/0 Park  N Restaurant  M Entrance  H Harbor  B/T Rocket  P Boat  G Enter/Exit  WASD Drive  F/L Action",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
         size.right - size.left, size.bottom - size.top, nullptr, nullptr, app, nullptr);
     if (!window) return 1;
