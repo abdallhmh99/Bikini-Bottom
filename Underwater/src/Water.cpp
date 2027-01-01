@@ -1,5 +1,6 @@
 #include "World.h"
 #include "Park.h"
+#include "Harbor.h"
 
 // نكرر خمس بتلات حول المركز. نصف القطر يتغير مع الزاوية.
 static void flower(float x, float y, float size) {
@@ -170,13 +171,14 @@ void drawScene(const Camera& camera, int width, int height, float time) {
     seaweed(-46, -14, 2.4f, time);
     seaweed(32, -16, 2.8f, time);
     drawPark();
+    drawHarbor(time);
     drawNeighborhood();
     glEnable(GL_BLEND);
     glDepthMask(GL_FALSE);
     bubbles(camera, -36, 4, time);
     bubbles(camera, 32, 0, time);
     bubbles(camera, 7, trenchCenter(7), time);
-    bubbles(camera, -6, trenchCenter(-6), time);
+    bubbles(camera, -6, trenchCenter(-6)-1.65f, time);
     bubbles(camera, 46, farTrench(46), time);
     glDepthMask(GL_TRUE);
 }

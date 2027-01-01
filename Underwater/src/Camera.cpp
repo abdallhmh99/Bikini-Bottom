@@ -1,8 +1,9 @@
 #include "World.h"
 #include "Park.h"
+#include "Harbor.h"
 
 static bool blocked(float x, float y, float z) {
-    return blockedByNeighborhood(x,y,z) || blockedByPark(x,y,z);
+    return blockedByNeighborhood(x,y,z) || blockedByPark(x,y,z) || blockedByHarbor(x,y,z);
 }
 
 void Camera::turn(float horizontal, float vertical) {
@@ -21,6 +22,7 @@ void Camera::move(float forward, float side, float up) {
         y = -radius * sinf(pitch * pi / 180);
         // نرفع كاميرا الدوران فوق المباني والألعاب.
         float clearance = inPark(x,z) ? 11 : (inNeighborhood(x,z) ? 10 : 0);
+        if (inHarbor(x,z)) clearance = 3;
         if (y < clearance) {
             y = clearance;
             pitch = -atan2f(y, distance) * 180 / pi;

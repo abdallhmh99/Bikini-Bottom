@@ -1,5 +1,6 @@
 #include "World.h"
 #include "Park.h"
+#include "Harbor.h"
 #include <windowsx.h>
 #include <exception>
 
@@ -10,23 +11,29 @@ float timeInWater = 0;
 void update(float dt) {
     float speed = (keys[VK_SHIFT] ? 16 : 7) * dt;
     if (!camera.orbit && !keys[VK_SHIFT] && camera.y < 4 &&
-        (inNeighborhood(camera.x,camera.z) || inPark(camera.x,camera.z))) speed = 3 * dt;
+        (inNeighborhood(camera.x,camera.z) || inPark(camera.x,camera.z) || inHarbor(camera.x,camera.z))) speed = 3 * dt;
     float side = (keys['D'] - keys['A']) * speed;
     float up = (keys['E'] - keys['Q']) * speed;
+    if (side || up || keys['W'] || keys['S'] || keys[VK_LEFT] || keys[VK_RIGHT] || keys[VK_UP] || keys[VK_DOWN])
+        stopTracking();
     camera.turn((keys[VK_RIGHT] - keys[VK_LEFT]) * 65 * dt,
                 (keys[VK_UP] - keys[VK_DOWN]) * 65 * dt);
     if (camera.orbit) camera.turn(side * 5, -up * 4);
     camera.move((keys['W'] - keys['S']) * speed, side, up);
     updateDoors(dt, camera);
     updatePark(dt);
+    updateHarbor(camera,dt);
     timeInWater += dt;
 }
 
 void selectView(int key) {
+    if ((key >= '0' && key <= '9') || key == 'R') stopTracking();
+    if (key == 'H' || key == 'B' || key == 'T') harborView(camera,key);
     if (key >= '5' && key <= '8') neighborhoodView(camera,key);
     if (key == '9' || key == '0') parkView(camera,key);
     if (key == 'F' || key == 'L') {
-        if (inPark(camera.x,camera.z)) parkControl(camera,key);
+        if (key=='F' && inHarbor(camera.x,camera.z)) tryLaunch(camera);
+        else if (inPark(camera.x,camera.z)) parkControl(camera,key);
         else interact(camera,key);
     }
     if (key == '1' || key == 'R') {
@@ -76,6 +83,7 @@ LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM key, LPARAM data) 
         return 0;
     case WM_MOUSEMOVE:
         if (GetCapture() == window) {
+            stopTracking();
             camera.turn((x - lastX) * 0.22f, (lastY - y) * 0.22f);
             lastX = x;
             lastY = y;
@@ -125,7 +133,7 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
     RECT size = {0, 0, h * 16 / 9, h};
     AdjustWindowRect(&size, WS_OVERLAPPEDWINDOW, FALSE);
     HWND window = CreateWindowW(wc.lpszClassName,
-        L"Sea Floor   |   1 Overview   2 Orbit   3/4 Trenches   5 Street   6/7/8 Homes   9 Park   0 Booth   F/L Controls   WASD   Q/E   Esc",
+        L"Sea Floor   |   1 Overview   2 Orbit   3/4 Trenches   5 Street   6/7/8 Homes   9 Park   0 Booth   H Harbor   B Button   F Launch   T Track   Esc",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
         size.right - size.left, size.bottom - size.top, nullptr, nullptr, app, nullptr);
     if (!window) return 1;
@@ -138,6 +146,7 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
     try {
         loadNeighborhood();
         loadPark();
+        loadHarbor();
     } catch (const std::exception& error) {
         MessageBoxA(window, error.what(), "Cannot load scene", MB_ICONERROR);
         return 1;

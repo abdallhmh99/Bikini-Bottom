@@ -1,0 +1,2 @@
+BOATCAR_OBJ RCDATA "../BoatCar/BoatCar.obj"
+BOATCAR_MTL RCDATA "../BoatCar/BoatCar.mtl"
