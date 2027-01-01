@@ -1,4 +1,5 @@
 #include "Model.h"
+#include <cstring>
 
 // المنازل تواجه اتجاه Z الموجب. إحداثيات المفصل من Pivots.json.
 // مركز الأناناس هو مرجع الحي. بتغييره تنتقل البيوت والملحقات والممرات معًا.
@@ -17,7 +18,7 @@ struct House {
 static House houses[] = {
     {streetX,          {-0.767f,0,3.79f}, false, {}},
     {streetX + 11.28f, {-0.767f,0,3.23f}, false, {}},
-    {streetX + 20.2f,  {0,0,-3.2f},       true,  {}}
+    {streetX + 20.2f,  {0,0,-rockRadius}, true,  {}}
 };
 
 struct Prop {
@@ -30,7 +31,7 @@ static Prop props[] = {
     {"Mailbox", 2.51f,4.46f}, {"StreetLamp",5.14f,3.33f},
     {"Seashell",-2.4f,3.96f}, {"Coral",8,3.72f},
     {"Starfish",9.47f,4.38f}, {"Kelp",14.6f,3.75f},
-    {"Kelp",22.2f,3.2f}
+    {"Kelp",23.85f,3.1f}
 };
 static Model stone;
 
@@ -53,8 +54,8 @@ void neighborhoodView(Camera& camera, int key) {
         const House& h = houses[key-'6'];
         camera.x = h.x;
         camera.y = 1.6f;
-        camera.z = streetZ + (h.dome ? 3.2f : h.hinge.z) + 2.45f;
-        camera.pitch = -6;
+        camera.z = streetZ + (h.dome ? rockRadius : h.hinge.z) + 2.45f;
+        camera.pitch = h.dome ? -9 : -6;
     }
 }
 
@@ -70,7 +71,7 @@ void interact(const Camera& camera, int key) {
         if (key == 'L' && !h.dome && fabsf(p.x) < 3.5f && fabsf(p.z) < 6.5f)
             h.lamp = !h.lamp;
         if (key == 'F') {
-            float dz = p.z - (h.dome ? 3.2f : h.hinge.z);
+            float dz = p.z - (h.dome ? rockRadius : h.hinge.z);
             if (p.x*p.x + dz*dz <= 9) h.open = !h.open;
         }
     }
@@ -88,7 +89,7 @@ static Point3 beforeRotation(const House& h, Point3 p, float angle) {
 
 // عدة نقاط من مستوى العينين إلى القدمين لتجنب اختراق الأثاث المنخفض.
 static bool touchesHouse(const House& h, Point3 p, float angle, bool movingOnly) {
-    if (fabsf(p.x) > 5 || fabsf(p.z) > 7 || p.y > 12) return false;
+    if (fabsf(p.x) > 5 || fabsf(p.z) > 9 || p.y > 12) return false;
     for (int i = 0; i < 5 && p.y >= 0.27f; ++i, p.y -= 0.32f) {
         if (touchesMesh(h.model.moving, beforeRotation(h,p,angle))) return true;
         if (!movingOnly && (touchesMesh(h.model.fixed,p) || touchesMesh(h.model.glass,p)))
@@ -159,9 +160,22 @@ static void place(const Model& model, float x, float y, float z) {
     glPopMatrix();
 }
 
+// نستعمل النسخة المحمّلة للحي بدل تحميل نفس النموذج مرة أخرى.
+void drawReefProp(const char* name,float x,float z,float size) {
+    for (const Prop& p : props) {
+        if (std::strcmp(name,p.name)!=0) continue;
+        glPushMatrix();
+        glTranslatef(x,-.045f,z);
+        glScalef(size,size,size);
+        drawMesh(p.model.fixed);
+        glPopMatrix();
+        return;
+    }
+}
+
 // ظل ناعم على الرمل، يتحرك إلى الخلف عندما ترتفع الصخرة.
 static void groundShadow(const House& h) {
-    float r = h.dome ? 3.2f : 4.3f;
+    float r = h.dome ? rockRadius : 4.3f;
     float centerZ = streetZ - (h.dome ? h.angle * 0.036f : 0);
     glBegin(GL_TRIANGLE_FAN);
     glColor4f(0.06f,0.12f,0.2f,0.54f);

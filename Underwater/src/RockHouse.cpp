@@ -22,8 +22,42 @@ static void box(std::vector<Triangle>& mesh, Point3 low, Point3 high, Point3 col
 static Point3 ring(int level, int side) {
     float a = side * 2 * pi / 14;
     float angle = level * pi / 10;
-    float r = 3.2f * cosf(angle);
-    return {r*cosf(a), 3.0f*sinf(angle), r*sinf(a)};
+    float r = rockRadius * cosf(angle);
+    return {r*cosf(a), 3.8f*sinf(angle), r*sinf(a)};
+}
+
+static void furniture(std::vector<Triangle>& room) {
+    Point3 sand{.88f,.62f,.33f}, wood{.58f,.31f,.16f}, cream{1,.91f,.68f};
+    Point3 blue{.14f,.61f,.66f}, pink{.9f,.35f,.32f}, dark{.17f,.21f,.28f};
+
+    // سجادة منخفضة تترك المدخل مفتوحًا.
+    box(room, {-1.2f,0,-1.16f}, {1.2f,.012f,1.56f}, pink);
+    box(room, {-1.1f,.012f,-1.06f}, {1.1f,.019f,1.46f}, cream);
+    box(room, {-1.04f,.019f,-1}, {1.04f,.025f,1.4f}, pink);
+
+    // أريكة رملية وطاولة صغيرة على اليسار.
+    box(room, {-2.86f,0,-1.53f}, {-.85f,.44f,-.48f}, sand);
+    box(room, {-2.86f,.44f,-1.53f}, {-.85f,1.1f,-1.29f}, sand);
+    for (float x : {-2.86f,-1.07f})
+        box(room, {x,.44f,-1.29f}, {x+.22f,.73f,-.48f}, sand);
+    box(room, {-2.64f,.44f,-1.29f}, {-1.07f,.56f,-.49f}, cream);
+    box(room, {-2.46f,.56f,-1.28f}, {-2.02f,.96f,-1.08f}, blue);
+    box(room, {-1.97f,0,.38f}, {-1.69f,.45f,.66f}, wood);
+    box(room, {-2.49f,.45f,.08f}, {-1.17f,.57f,.96f}, sand);
+
+    // سرير ووسادة وغطاء عند الجهة اليمنى.
+    box(room, {1.36f,0,-1.64f}, {2.9f,.39f,1.1f}, sand);
+    box(room, {1.36f,.39f,-1.64f}, {2.9f,1.05f,-1.48f}, wood);
+    box(room, {1.39f,.39f,-1.48f}, {2.87f,.57f,1.06f}, cream);
+    box(room, {1.65f,.57f,-1.42f}, {2.61f,.73f,-.94f}, {1,1,.93f});
+    box(room, {1.36f,.42f,-.71f}, {2.9f,.65f,1.1f}, blue);
+
+    // تلفاز صغير على قاعدة في الخلف.
+    box(room, {-.78f,0,-2.83f}, {.78f,.5f,-2.08f}, wood);
+    box(room, {-.65f,.5f,-2.74f}, {.65f,1.38f,-2.15f}, dark);
+    box(room, {-.55f,.61f,-2.15f}, {.34f,1.27f,-2.12f}, {.37f,.72f,.74f});
+    for (float y : {.77f,1.05f})
+        box(room, {.46f,y,-2.15f}, {.56f,y+.1f,-2.11f}, cream);
 }
 
 void buildRockHouse(Model& rock) {
@@ -39,12 +73,8 @@ void buildRockHouse(Model& rock) {
         }
     }
     Point3 gold = {1,0.71f,0.12f};
-    box(lid, {-0.05f,2.95f,-0.05f}, {0.05f,4.0f,0.05f}, gold);
-    box(lid, {-0.74f,3.66f,-0.05f}, {0.60f,3.75f,0.05f}, gold);
-    triangle(lid, {0.52f,3.48f,0}, {0.95f,3.7f,0}, {0.52f,3.92f,0}, gold);
-    Point3 sand = {0.89f,0.64f,0.35f};
-    box(rock.fixed, {-1.65f,0,-1.25f}, {-0.35f,0.45f,-0.35f}, sand);
-    box(rock.fixed, {-1.65f,0.45f,-1.25f}, {-0.35f,1.04f,-1.04f}, sand);
-    box(rock.fixed, {0.76f,0,-0.72f}, {1.02f,0.62f,-0.46f}, sand);
-    box(rock.fixed, {0.34f,0.62f,-1.14f}, {1.44f,0.76f,-0.04f}, sand);
+    box(lid, {-0.05f,3.75f,-0.05f}, {0.05f,4.8f,0.05f}, gold);
+    box(lid, {-0.74f,4.46f,-0.05f}, {0.60f,4.55f,0.05f}, gold);
+    triangle(lid, {0.52f,4.28f,0}, {0.95f,4.5f,0}, {0.52f,4.72f,0}, gold);
+    furniture(rock.fixed);
 }

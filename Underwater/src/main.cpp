@@ -1,6 +1,8 @@
 #include "World.h"
 #include "Park.h"
 #include "Harbor.h"
+#include "Restaurant.h"
+#include <stdexcept>
 #include <windowsx.h>
 #include <exception>
 
@@ -11,7 +13,8 @@ float timeInWater = 0;
 void update(float dt) {
     float speed = (keys[VK_SHIFT] ? 16 : 7) * dt;
     if (!camera.orbit && !keys[VK_SHIFT] && camera.y < 4 &&
-        (inNeighborhood(camera.x,camera.z) || inPark(camera.x,camera.z) || inHarbor(camera.x,camera.z))) speed = 3 * dt;
+        (inNeighborhood(camera.x,camera.z) || inPark(camera.x,camera.z) ||
+         inHarbor(camera.x,camera.z) || inRestaurant(camera.x,camera.z))) speed = 3 * dt;
     float side = (keys['D'] - keys['A']) * speed;
     float up = (keys['E'] - keys['Q']) * speed;
     if (side || up || keys['W'] || keys['S'] || keys[VK_LEFT] || keys[VK_RIGHT] || keys[VK_UP] || keys[VK_DOWN])
@@ -21,18 +24,32 @@ void update(float dt) {
     if (camera.orbit) camera.turn(side * 5, -up * 4);
     camera.move((keys['W'] - keys['S']) * speed, side, up);
     updateDoors(dt, camera);
+    restaurant.update(dt,camera.x,camera.z-restaurantZ);
     updatePark(dt);
     updateHarbor(camera,dt);
     timeInWater += dt;
 }
 
 void selectView(int key) {
+    if (key=='M' || key=='N') {
+        stopTracking();
+        camera = Camera{};
+        camera.x = key=='M'?0:13;
+        camera.y = key=='M'?1.68f:9;
+        camera.z = restaurantZ + (key=='M'?6.84f:21);
+        camera.yaw = key=='M'?0:-33;
+        camera.pitch = key=='M'?0:-13;
+    }
     if ((key >= '0' && key <= '9') || key == 'R') stopTracking();
     if (key == 'H' || key == 'B' || key == 'T') harborView(camera,key);
     if (key >= '5' && key <= '8') neighborhoodView(camera,key);
     if (key == '9' || key == '0') parkView(camera,key);
     if (key == 'F' || key == 'L') {
-        if (key=='F' && inHarbor(camera.x,camera.z)) tryLaunch(camera);
+        if (inRestaurant(camera.x,camera.z) && camera.y<3) {
+            if (key=='F') restaurant.interact(camera.x,camera.z-restaurantZ);
+            else restaurant.light=!restaurant.light;
+        }
+        else if (key=='F' && inHarbor(camera.x,camera.z)) tryLaunch(camera);
         else if (inPark(camera.x,camera.z)) parkControl(camera,key);
         else interact(camera,key);
     }
@@ -108,6 +125,7 @@ HGLRC startOpenGL(HDC dc) {
     format.iPixelType = PFD_TYPE_RGBA;
     format.cColorBits = 24;
     format.cDepthBits = 24;
+    format.cStencilBits = 8;
     int id = ChoosePixelFormat(dc, &format);
     if (!id || !SetPixelFormat(dc, id, &format)) return nullptr;
     HGLRC context = wglCreateContext(dc);
@@ -133,7 +151,7 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
     RECT size = {0, 0, h * 16 / 9, h};
     AdjustWindowRect(&size, WS_OVERLAPPEDWINDOW, FALSE);
     HWND window = CreateWindowW(wc.lpszClassName,
-        L"Sea Floor   |   1 Overview   2 Orbit   3/4 Trenches   5 Street   6/7/8 Homes   9 Park   0 Booth   H Harbor   B Button   F Launch   T Track   Esc",
+        L"Sea Floor | 1 City  2 Orbit  3/4 Trenches  5-8 Homes  9/0 Park  N Restaurant  M Entrance  H Harbor  B Button  T Track  F Action  L Lights",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
         size.right - size.left, size.bottom - size.top, nullptr, nullptr, app, nullptr);
     if (!window) return 1;
@@ -147,6 +165,7 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
         loadNeighborhood();
         loadPark();
         loadHarbor();
+        if (!loadSigns(dc)) throw std::runtime_error("Cannot load restaurant signs");
     } catch (const std::exception& error) {
         MessageBoxA(window, error.what(), "Cannot load scene", MB_ICONERROR);
         return 1;

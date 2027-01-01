@@ -40,3 +40,4 @@ void loadModel(Model& model, const char* name);
 void drawMesh(const std::vector<Triangle>& mesh, float alpha = 1);
 bool touchesMesh(const std::vector<Triangle>& mesh, Point3 eye);
 void buildRockHouse(Model& rock);
+constexpr float rockRadius = 4.1f;
