@@ -1,5 +1,7 @@
 #include "World.h"
 #include "Park.h"
+#include "Harbor.h"
+#include "Restaurant.h"
 
 // نكرر خمس بتلات حول المركز. نصف القطر يتغير مع الزاوية.
 static void flower(float x, float y, float size) {
@@ -137,7 +139,7 @@ void drawScene(const Camera& camera, int width, int height, float time) {
                      0.76f - 0.51f * depth, 1};
     glViewport(0, 0, width, height);
     glClearColor(water[0], water[1], water[2], 1);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_LINE_SMOOTH);
@@ -166,17 +168,22 @@ void drawScene(const Camera& camera, int width, int height, float time) {
 
     glDisable(GL_BLEND);
     drawTerrain(time);
+    bool inside=inRestaurant(camera.x,camera.z);
+    if (!inside) drawRestaurant(camera);
     seaweed(-12, 20, 1.3f, time);
     seaweed(-46, -14, 2.4f, time);
     seaweed(32, -16, 2.8f, time);
     drawPark();
+    drawHarbor(time);
     drawNeighborhood();
+    // من الداخل يجب أن يظهر باقي المدينة خلف الزجاج الشفاف.
+    if (inside) drawRestaurant(camera);
     glEnable(GL_BLEND);
     glDepthMask(GL_FALSE);
     bubbles(camera, -36, 4, time);
     bubbles(camera, 32, 0, time);
     bubbles(camera, 7, trenchCenter(7), time);
-    bubbles(camera, -6, trenchCenter(-6), time);
+    bubbles(camera, -6, trenchCenter(-6)-1.65f, time);
     bubbles(camera, 46, farTrench(46), time);
     glDepthMask(GL_TRUE);
 }

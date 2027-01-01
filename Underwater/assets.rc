@@ -35,3 +35,7 @@ CAROUSELBASE_OBJ RCDATA "assets/OBJ/CarouselBase.obj"
 CAROUSELBASE_MTL RCDATA "assets/OBJ/CarouselBase.mtl"
 CAROUSELROTOR_OBJ RCDATA "assets/OBJ/CarouselRotor.obj"
 CAROUSELROTOR_MTL RCDATA "assets/OBJ/CarouselRotor.mtl"
+
+BOATCAR_OBJ RCDATA "assets/OBJ/BoatCar.obj"
+BOATCAR_MTL RCDATA "assets/OBJ/BoatCar.mtl"
+101 BITMAP "assets/Textures/Menu.bmp"
