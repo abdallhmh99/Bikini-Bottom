@@ -1,91 +1,10 @@
-#include "World.h"
-#include "Park.h"
-#include "Harbor.h"
-#include "BoatCar.h"
-#include "Restaurant.h"
-#include <stdexcept>
+#include "Core/Input.h"
+#include "Core/Scene.h"
+#include "Common/Audio.h"
 #include <windowsx.h>
 #include <exception>
 
-Camera camera;
-bool keys[256] = {};
-float timeInWater = 0;
-
-static void walk(float dt) {
-    float speed = (keys[VK_SHIFT] ? 16 : 7) * dt;
-    if (!camera.orbit && !keys[VK_SHIFT] && camera.y < 4 &&
-        (inNeighborhood(camera.x,camera.z) || inPark(camera.x,camera.z) ||
-         inHarbor(camera.x,camera.z) || inRestaurant(camera.x,camera.z))) speed = 3 * dt;
-    float side = (keys['D'] - keys['A']) * speed;
-    float up = (keys['E'] - keys['Q']) * speed;
-    if (side || up || keys['W'] || keys['S'] || keys[VK_LEFT] || keys[VK_RIGHT] || keys[VK_UP] || keys[VK_DOWN])
-        stopTracking();
-    camera.turn((keys[VK_RIGHT] - keys[VK_LEFT]) * 65 * dt,
-                (keys[VK_UP] - keys[VK_DOWN]) * 65 * dt);
-    if (camera.orbit) camera.turn(side * 5, -up * 4);
-    camera.move((keys['W'] - keys['S']) * speed, side, up);
-}
-
-void update(float dt) {
-    if (driver>=0) drive(camera,keys,dt);
-    else walk(dt);
-    updateDoors(dt, camera);
-    restaurant.update(dt,camera.x,camera.z-restaurantZ);
-    updatePark(dt);
-    updateHarbor(camera,dt);
-    timeInWater += dt;
-}
-
-void selectView(int key) {
-    if (key=='G') {useCar(camera); return;}
-    if (driver>=0) return;
-    if (key=='P') {findCar(camera); return;}
-    if (key=='M' || key=='N') {
-        stopTracking();
-        camera = Camera{};
-        camera.x = key=='M'?0:13;
-        camera.y = key=='M'?1.68f:9;
-        camera.z = restaurantZ + (key=='M'?6.84f:21);
-        camera.yaw = key=='M'?0:-33;
-        camera.pitch = key=='M'?0:-13;
-    }
-    if ((key >= '0' && key <= '9') || key == 'R') stopTracking();
-    if (key == 'H' || key == 'B' || key == 'T') harborView(camera,key);
-    if (key >= '5' && key <= '8') neighborhoodView(camera,key);
-    if (key == '9' || key == '0') parkView(camera,key);
-    if (key == 'F' || key == 'L') {
-        if (inRestaurant(camera.x,camera.z) && camera.y<3) {
-            if (key=='F') restaurant.interact(camera.x,camera.z-restaurantZ);
-            else restaurant.light=!restaurant.light;
-        }
-        else if (key=='F' && inHarbor(camera.x,camera.z)) tryLaunch(camera);
-        else if (inPark(camera.x,camera.z)) parkControl(camera,key);
-        else interact(camera,key);
-    }
-    if (key == '1' || key == 'R') {
-        // منظر المدينة من جهة المرفأ. يبقى الحي يسارًا وموقع المطعم في الوسط.
-        camera = Camera{};
-        camera.x = -12;
-        camera.y = 18;
-        camera.z = 62;
-        camera.yaw = 9;
-        camera.pitch = -17;
-    }
-    if (key == '2') {
-        camera = Camera{};
-        camera.orbit = true;
-        camera.move(0, 0, 0);
-    }
-    // مكانان آمنان فوق منتصف الخندقين لتجربة الغوص بالمفتاح Q.
-    if (key == '3' || key == '4') {
-        camera = Camera{};
-        camera.y = 3;
-        camera.x = key == '3' ? 0 : 40;
-        camera.z = key == '3' ? trenchCenter(camera.x) : farTrench(camera.x);
-        camera.yaw = key == '3' ? 70 : 146;
-        camera.pitch = -21;
-    }
-}
+static Camera camera;
 
 LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM key, LPARAM data) {
     static int lastX, lastY;
@@ -93,14 +12,13 @@ LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM key, LPARAM data) 
     switch (message) {
     case WM_KEYDOWN:
         if (key == VK_ESCAPE) PostQuitMessage(0);
-        if (key < 256 && !keys[key]) selectView(int(key));
-        if (key < 256) keys[key] = true;
+        else keyDown(camera,int(key));
         return 0;
     case WM_KEYUP:
-        if (key < 256) keys[key] = false;
+        keyUp(int(key));
         return 0;
     case WM_KILLFOCUS:
-        for (bool& down : keys) down = false;
+        releaseKeys();
         return 0;
     case WM_LBUTTONDOWN:
         SetCapture(window);
@@ -109,8 +27,7 @@ LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM key, LPARAM data) 
         return 0;
     case WM_MOUSEMOVE:
         if (GetCapture() == window) {
-            stopTracking();
-            camera.turn((x - lastX) * 0.22f, (lastY - y) * 0.22f);
+            dragView(camera,x-lastX,y-lastY);
             lastX = x;
             lastY = y;
         }
@@ -160,7 +77,7 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
     RECT size = {0, 0, h * 16 / 9, h};
     AdjustWindowRect(&size, WS_OVERLAPPEDWINDOW, FALSE);
     HWND window = CreateWindowW(wc.lpszClassName,
-        L"Sea Floor | 1 City  2 Orbit  3/4 Trenches  5-8 Homes  9/0 Park  N Restaurant  M Entrance  H Harbor  B/T Rocket  P Boat  G Enter/Exit  WASD Drive  F/L Action",
+        L"Sea Floor | 1 City  2 Orbit  3/4 Trenches  5-8 Homes  9/0 Park  N/M Diner  H Marina  B/T Rocket  P Boat  U Sub  G Enter/Exit  WASD Drive  E/Q Up/Down",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
         size.right - size.left, size.bottom - size.top, nullptr, nullptr, app, nullptr);
     if (!window) return 1;
@@ -171,31 +88,29 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
         return 1;
     }
     try {
-        loadNeighborhood();
-        loadPark();
-        loadHarbor();
-        if (!loadSigns(dc)) throw std::runtime_error("Cannot load restaurant signs");
+        loadScene(dc,camera);
     } catch (const std::exception& error) {
         MessageBoxA(window, error.what(), "Cannot load scene", MB_ICONERROR);
         return 1;
     }
-    selectView('1');
     ShowWindow(window, show);
+    startAudio(window);
     SetTimer(window, 1, 16, nullptr);
     ULONGLONG last = GetTickCount64();
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
         if (msg.message == WM_TIMER && !IsIconic(window)) {
             ULONGLONG now = GetTickCount64();
-            update(std::min(0.05f, (now - last) / 1000.0f));
+            updateScene(camera,std::min(0.05f, (now - last) / 1000.0f));
             last = now;
             RECT area;
             GetClientRect(window, &area);
-            drawScene(camera, area.right, area.bottom, timeInWater);
+            drawScene(camera, area.right, area.bottom);
             SwapBuffers(dc);
         }
         DispatchMessageW(&msg);
     }
+    stopAudio();
     wglMakeCurrent(nullptr, nullptr);
     wglDeleteContext(context);
     ReleaseDC(window, dc);
