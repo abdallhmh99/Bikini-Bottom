@@ -1,6 +1,6 @@
 {
   "code-runner.executorMap": {
-    "cpp": "cmd /d /c call \"$workspaceRoot\\build.bat\" run"
+    "cpp": "cmd /d /c \"cd /d $workspaceRoot && windres assets.rc -O coff -o assets.o && g++ -std=c++17 -O2 -Wall -Wextra -static -s -mwindows -Isrc src/main.cpp src/Core/*.cpp src/Environment/*.cpp src/Neighborhood/*.cpp src/Restaurant/*.cpp src/AmusementPark/*.cpp src/Harbor/*.cpp src/Vehicles/*.cpp src/Common/*.cpp assets.o -o SeaFloor.exe -lopengl32 -lglu32 -lgdi32 -luser32 -ldsound && SeaFloor.exe\""
   },
   "code-runner.ignoreSelection": true,
   "code-runner.saveFileBeforeRun": true,
@@ -78,5 +78,6 @@
   "C_Cpp_Runner.useLeakSanitizer": false,
   "C_Cpp_Runner.showCompilationTime": false,
   "C_Cpp_Runner.useLinkTimeOptimization": false,
-  "C_Cpp_Runner.msvcSecureNoWarnings": false
+  "C_Cpp_Runner.msvcSecureNoWarnings": false,
+  "code-runner.runInTerminal": false
 }
