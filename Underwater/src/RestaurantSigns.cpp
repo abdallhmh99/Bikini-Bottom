@@ -29,16 +29,20 @@ bool loadSigns(HDC dc) {
 }
 
 
-static void label(const char* title,float y,float width,float height) {
+static void label(const char* title,float y,float width,float height,Color ink={119,42,24}) {
     float size = 0;
     for (int i=0;title[i];i++) size += sizes[(int)title[i]].gmfCellIncX;
     glPushMatrix();
     glTranslatef(-width/2,y,.245f);
     glScalef(width/size,height,1);
-    glColor3ub(119,42,24);
+    glColor3ub(ink.r,ink.g,ink.b);
     glListBase(letters);
     glCallLists((GLsizei)strlen(title),GL_UNSIGNED_BYTE,title);
     glPopMatrix();
+}
+
+void marinaName() {
+    label("REEF MARINA",-.29f,5.6f,.8f,cream);
 }
 
 void drawName() {

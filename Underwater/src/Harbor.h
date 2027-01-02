@@ -19,6 +19,9 @@ struct Launch {
 };
 
 bool inHarbor(float x,float z);
+bool nearLaunchPad(float x,float z);
+bool blockedByPier(float x,float y,float z);
+void marinaName();
 bool blockedByHarbor(float x,float y,float z);
 void drawHarbor(float time);
 void harborView(Camera& camera,int key);

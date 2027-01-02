@@ -175,57 +175,60 @@ static void mirrorFace() {
     glEnd();
 }
 
+// نستعمل الرسم نفسه في المشهد العادي وفي انعكاس المرآة.
+static void drawRoom(const Restaurant& room) {
+    groundShadow();
+    GLfloat normal[]={.49f,.49f,.51f,1}, dim[]={.23f,.27f,.35f,1};
+    if (!room.light) glLightModelfv(GL_LIGHT_MODEL_AMBIENT,dim);
+    building();
+    panels(room.front,true);
+    panels(room.kitchen,false);
+    panels(room.office,false);
+    drawDining(room.light);
+    drawKitchen(room.light);
+    drawOffice();
+    glLightModelfv(GL_LIGHT_MODEL_AMBIENT,normal);
+    drawOutside(room.light);
+    // نرسم الزجاج أخيراً حتى تظهر الأشياء خلفه.
+    windows(room.front.slide);
+}
+
+static void drawMirror(const Restaurant& room) {
+    // نحصر النسخة المعكوسة من الغرفة ضمن حدود المرآة.
+    glEnable(GL_STENCIL_TEST);
+    glStencilFunc(GL_ALWAYS,1,255);
+    glStencilOp(GL_KEEP,GL_KEEP,GL_REPLACE);
+    glColorMask(false,false,false,false);
+    // نضع عمق الخلفية داخل المرآة فقط ونحافظ على عمق باقي المدينة.
+    glDepthRange(1,1);
+    glDepthFunc(GL_ALWAYS);
+    mirrorFace();
+    glDepthRange(0,1);
+    glDepthFunc(GL_LESS);
+    glColorMask(true,true,true,true);
+    glStencilFunc(GL_EQUAL,1,255);
+    glStencilOp(GL_KEEP,GL_KEEP,GL_KEEP);
+    glPushMatrix();
+    glTranslatef(0,0,-9.432f);
+    glScalef(1,1,-1);
+    drawRoom(room);
+    glPopMatrix();
+    glDisable(GL_STENCIL_TEST);
+
+    // طبقة زرقاء خفيفة تحجز عمق المرآة قبل رسم الجدار.
+    glDisable(GL_LIGHTING);
+    glEnable(GL_BLEND);
+    glColor4f(.5f,.85f,1,.17f);
+    mirrorFace();
+    glDisable(GL_BLEND);
+    glEnable(GL_LIGHTING);
+}
+
 void Restaurant::draw(bool showMirror) const {
-    auto room = [&]() {
-        groundShadow();
-        GLfloat normal[]={.49f,.49f,.51f,1}, dim[]={.23f,.27f,.35f,1};
-        if (!light) glLightModelfv(GL_LIGHT_MODEL_AMBIENT,dim);
-        building();
-        panels(front,true);
-        panels(kitchen,false);
-        panels(office,false);
-        drawDining(light);
-        drawKitchen(light);
-        drawOffice();
-        glLightModelfv(GL_LIGHT_MODEL_AMBIENT,normal);
-        drawOutside(light);
-    };
-
-    if (showMirror) {
-        // نحصر النسخة المعكوسة من الغرفة ضمن مستطيل المرآة.
-        glEnable(GL_STENCIL_TEST);
-        glStencilFunc(GL_ALWAYS,1,255);
-        glStencilOp(GL_KEEP,GL_KEEP,GL_REPLACE);
-        glColorMask(false,false,false,false);
-        // نضع عمق الخلفية داخل المرآة فقط ونحافظ على عمق باقي المدينة.
-        glDepthRange(1,1);
-        glDepthFunc(GL_ALWAYS);
-        mirrorFace();
-        glDepthRange(0,1);
-        glDepthFunc(GL_LESS);
-        glColorMask(true,true,true,true);
-        glStencilFunc(GL_EQUAL,1,255);
-        glStencilOp(GL_KEEP,GL_KEEP,GL_KEEP);
-        glPushMatrix();
-        glTranslatef(0,0,-9.432f);
-        glScalef(1,1,-1);
-        room();
-        windows(front.slide);
-        glPopMatrix();
-        glDisable(GL_STENCIL_TEST);
-
-        // طبقة زرقاء خفيفة تحجز عمق المرآة قبل رسم الجدار.
-        glDisable(GL_LIGHTING);
-        glEnable(GL_BLEND);
-        glColor4f(.5f,.85f,1,.17f);
-        mirrorFace();
-        glDisable(GL_BLEND);
-        glEnable(GL_LIGHTING);
-    }
+    if (showMirror) drawMirror(*this);
     block(5,1.8f,-5,6,3.6f,.18f,oak);
     porthole(5.39f,2.06f,-4.89f,.79f);
-    room();
-    windows(front.slide);
+    drawRoom(*this);
 }
 
 void drawRestaurant(const Camera& camera) {

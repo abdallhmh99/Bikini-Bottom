@@ -1,5 +1,6 @@
 #include "BoatCar.h"
 #include "Harbor.h"
+#include "Submarine.h"
 #include "Park.h"
 #include "Restaurant.h"
 
@@ -31,7 +32,7 @@ static bool obstacle(float x,float z) {
         return true;
     if (floorHeight(x,z)>.12f || blockedByRestaurant(x,1.6f,z) ||
         blockedByNeighborhood(x,1.6f,z) || blockedByPark(x,1.6f,z)) return true;
-    return fabsf(x+8.7f)<.85f && fabsf(z-13)<.72f;
+    return blockedByPier(x,1.6f,z) || sub.contains(x,1.6f,z) || sub.contains(x,.6f,z);
 }
 
 // نختبر الجانبين والمقدمة والمؤخرة قبل اعتماد الموضع الجديد.
@@ -81,6 +82,7 @@ void useCar(Camera& camera) {
     if (driver>=0) {
         BoatCar& car=cars[driver];
         if (!standBeside(camera,car)) return;
+        car.speed=0;
         driver=-1;
         return;
     }
@@ -101,7 +103,11 @@ void useCar(Camera& camera) {
 
 void drive(Camera& camera,const bool keys[],float dt) {
     BoatCar& car=cars[driver];
-    float step=(keys['W']-keys['S'])*5*dt;
+    // تسارع قصير للمحرك، مع التوقف فور ترك زري الحركة.
+    float target=(keys['W']-keys['S'])*boatSpeed;
+    if (target==0) car.speed=0;
+    else car.speed+=std::clamp(target-car.speed,-7*dt,7*dt);
+    float step=car.speed*dt;
     float turn=(keys['D']-keys['A'])*step*13;
     if (step!=0) {
         BoatCar next=car;
@@ -110,7 +116,7 @@ void drive(Camera& camera,const bool keys[],float dt) {
         if (canDrive(next)) {
             car=next;
             camera.yaw+=turn;
-        }
+        } else car.speed=0;
     }
     camera.turn((keys[VK_RIGHT]-keys[VK_LEFT])*65*dt,
                 (keys[VK_UP]-keys[VK_DOWN])*65*dt);

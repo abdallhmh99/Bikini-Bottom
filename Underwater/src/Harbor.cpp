@@ -1,11 +1,12 @@
 #include "Harbor.h"
+#include "Audio.h"
 #include "Model.h"
 #include "Shapes.h"
 
 #include "BoatCar.h"
+#include "Submarine.h"
 
 static Model boat;
-static constexpr float spacing = 3.6f;
 
 
 // نهتم هنا فقط بمواقع عناصر المرفأ داخل المدينة.
@@ -36,17 +37,6 @@ static void shadow() {
     glEnd();
     glDisable(GL_BLEND);
     glEnable(GL_LIGHTING);
-}
-
-void drawParking() {
-    glPushAttrib(GL_ENABLE_BIT | GL_DEPTH_BUFFER_BIT | GL_COLOR_BUFFER_BIT);
-    glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
-    // خطوط على الرمل مع ترك الجهة الأمامية مفتوحة نحو الطريق.
-    for (int i=-2; i<=2; ++i)
-        block(i*spacing,0.012f,0,0.115f,0.018f,5.7f,cream);
-    block(0,0.012f,2.85f,4*spacing+0.115f,0.018f,0.115f,cream);
-
-    glPopAttrib();
 }
 
 // نرسم القوارب في أماكنها الحالية ثم الزجاج الشفاف.
@@ -87,12 +77,17 @@ void drawLaunchButton(bool busy) {
 }
 
 bool inHarbor(float x, float z) {
-    return x>-10 && x<8 && z>6 && z<14;
+    return x>-10 && x<13 && z>5 && z<15;
+}
+
+// نترك للغواصة مسافة أمان حول مسار الإطلاق.
+bool nearLaunchPad(float x,float z) {
+    return hypotf(x-padX,z-padZ) < 5;
 }
 
 bool blockedByHarbor(float x, float y, float z) {
     if (y<2.2f && blocksCar(x,z)) return true;
-    if (fabsf(x-buttonX)<.8f && fabsf(z-buttonZ)<.65f && y<1.7f) return true;
+    if (sub.contains(x,y,z) || blockedByPier(x,y,z)) return true;
     float distance = hypotf(x-padX,z-padZ);
     if (distance<2.5f && y<padY+0.38f) return true;
     if (hypotf(x-padX-0.61f,z-padZ-1.8f)<0.6f && y<padY+2.9f) return true;
@@ -116,11 +111,11 @@ void harborView(Camera& camera, int key) {
     camera = Camera{};
     tracking = key=='T';
     if (key=='H') {
-        camera.x = -6.5f;
-        camera.y = 6;
-        camera.z = parkingZ-12.5f;
-        camera.yaw = 158;
-        camera.pitch = -21;
+        camera.x = 7.5f;
+        camera.y = 6.5f;
+        camera.z = parkingZ-15;
+        camera.yaw = -161;
+        camera.pitch = -17;
     } else if (key=='B') {
         camera.x = buttonX;
         camera.y = 2.2f;
@@ -138,6 +133,7 @@ void tryLaunch(Camera& camera) {
     if (camera.orbit || camera.y>3 || launch.flying) return;
     if (hypotf(camera.x-buttonX,camera.z-buttonZ)>3) return;
     launch.start();
+    rocketSound();
     harborView(camera,'T');
 }
 
@@ -147,10 +143,40 @@ void updateHarbor(Camera& camera, float dt) {
     if (wasFlying && !launch.flying) {
         // بعد خروج الصاروخ من مجال الرؤية نعيد تجهيز المنصة.
         launch.seconds = 0;
-        if (tracking || (driver<0 && camera.y<0 && blockedByHarbor(camera.x,camera.y,camera.z)))
+        if (tracking || (!sub.aboard && driver<0 && camera.y<0 && blockedByHarbor(camera.x,camera.y,camera.z)))
             harborView(camera,'B');
     }
     if (tracking) followRocket(camera);
+}
+
+// نثبت الضوء في إحداثيات المنصة قبل تحريك الصاروخ.
+static void lightPlatform() {
+    GLfloat lamp[] = {0.61f,2.31f,1.58f,1};
+    GLfloat direction[] = {-0.36f,0.08f,-1};
+    GLfloat warm[] = {0.88f,0.75f,0.46f,1};
+    glEnable(GL_LIGHT1);
+    glLightfv(GL_LIGHT1,GL_POSITION,lamp);
+    glLightfv(GL_LIGHT1,GL_SPOT_DIRECTION,direction);
+    glLightfv(GL_LIGHT1,GL_DIFFUSE,warm);
+    glLightf(GL_LIGHT1,GL_SPOT_CUTOFF,39);
+    glLightf(GL_LIGHT1,GL_SPOT_EXPONENT,5);
+}
+
+static void drawLaunchSite(float time) {
+    glPushMatrix();
+    glTranslatef(padX,padY,padZ);
+    // عمود من قاع الخندق، والمنصة أصغر قليلًا حتى لا تتقاطع مع الجدار.
+    pole(0,-4.5f,0,1.06f,3.45f,navy);
+    glPushMatrix();
+    glScalef(0.76f,1,0.76f);
+    drawPlatform();
+    glPopMatrix();
+
+    lightPlatform();
+    glTranslatef(0,launch.height(),launch.offset());
+    glRotatef(108,0,1,0);
+    drawRocket(launch.flying,time);
+    glPopMatrix();
 }
 
 void drawHarbor(float time) {
@@ -171,32 +197,12 @@ void drawHarbor(float time) {
     drawParking();
     glPopMatrix();
     drawCars();
+    if (!sub.aboard) sub.draw();
     glPushMatrix();
     glTranslatef(buttonX,0,buttonZ);
     drawLaunchButton(launch.flying);
     glPopMatrix();
 
-    glPushMatrix();
-    glTranslatef(padX,padY,padZ);
-    // عمود من قاع الخندق، والمنصة أصغر قليلًا حتى لا تتقاطع مع الجدار.
-    pole(0,-4.5f,0,1.06f,3.45f,navy);
-    glPushMatrix();
-    glScalef(0.76f,1,0.76f);
-    drawPlatform();
-    glPopMatrix();
-
-    GLfloat lamp[] = {0.61f,2.31f,1.58f,1};
-    GLfloat direction[] = {-0.36f,0.08f,-1};
-    GLfloat warm[] = {0.88f,0.75f,0.46f,1};
-    glEnable(GL_LIGHT1);
-    glLightfv(GL_LIGHT1,GL_POSITION,lamp);
-    glLightfv(GL_LIGHT1,GL_SPOT_DIRECTION,direction);
-    glLightfv(GL_LIGHT1,GL_DIFFUSE,warm);
-    glLightf(GL_LIGHT1,GL_SPOT_CUTOFF,39);
-    glLightf(GL_LIGHT1,GL_SPOT_EXPONENT,5);
-    glTranslatef(0,launch.height(),launch.offset());
-    glRotatef(108,0,1,0);
-    drawRocket(launch.flying,time);
-    glPopMatrix();
+    drawLaunchSite(time);
     glPopAttrib();
 }

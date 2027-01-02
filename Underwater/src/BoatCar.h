@@ -1,9 +1,10 @@
 #pragma once
 #include "World.h"
 
+constexpr float boatSpeed=5;
 struct BoatCar {
     float x, z;
-    float yaw=0;
+    float yaw=0, speed=0;
     void position(float right,float back,float& worldX,float& worldZ) const;
     bool contains(float px,float pz) const;
 };

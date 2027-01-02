@@ -1,6 +1,7 @@
 #include "World.h"
 #include "Park.h"
 #include "Harbor.h"
+#include "Submarine.h"
 #include "Restaurant.h"
 
 // نكرر خمس بتلات حول المركز. نصف القطر يتغير مع الزاوية.
@@ -186,4 +187,5 @@ void drawScene(const Camera& camera, int width, int height, float time) {
     bubbles(camera, -6, trenchCenter(-6)-1.65f, time);
     bubbles(camera, 46, farTrench(46), time);
     glDepthMask(GL_TRUE);
+    if (sub.aboard) drawCabin();
 }

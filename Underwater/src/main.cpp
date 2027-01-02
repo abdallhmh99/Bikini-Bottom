@@ -1,7 +1,9 @@
 #include "World.h"
+#include "Audio.h"
 #include "Park.h"
 #include "Harbor.h"
 #include "BoatCar.h"
+#include "Submarine.h"
 #include "Restaurant.h"
 #include <stdexcept>
 #include <windowsx.h>
@@ -27,18 +29,33 @@ static void walk(float dt) {
 }
 
 void update(float dt) {
-    if (driver>=0) drive(camera,keys,dt);
+    if (sub.aboard) sub.drive(camera,keys,dt);
+    else if (driver>=0) drive(camera,keys,dt);
     else walk(dt);
     updateDoors(dt, camera);
     restaurant.update(dt,camera.x,camera.z-restaurantZ);
     updatePark(dt);
     updateHarbor(camera,dt);
+    updateAudio(camera,dt);
     timeInWater += dt;
 }
 
-void selectView(int key) {
-    if (key=='G') {useCar(camera); return;}
-    if (driver>=0) return;
+// للمفتاحين F و L وظيفة مختلفة حسب المنطقة التي يقف فيها الزائر.
+static void interactNearby(int key) {
+    if (inRestaurant(camera.x,camera.z) && camera.y < 3) {
+        if (key == 'F') restaurant.interact(camera.x,camera.z-restaurantZ);
+        else restaurant.light = !restaurant.light;
+    } else if (key == 'F' && inHarbor(camera.x,camera.z)) {
+        tryLaunch(camera);
+    } else if (inPark(camera.x,camera.z)) {
+        parkControl(camera,key);
+    } else {
+        interact(camera,key);
+    }
+}
+
+static void selectView(int key) {
+    if (key=='U') {sub.approach(camera); return;}
     if (key=='P') {findCar(camera); return;}
     if (key=='M' || key=='N') {
         stopTracking();
@@ -53,15 +70,6 @@ void selectView(int key) {
     if (key == 'H' || key == 'B' || key == 'T') harborView(camera,key);
     if (key >= '5' && key <= '8') neighborhoodView(camera,key);
     if (key == '9' || key == '0') parkView(camera,key);
-    if (key == 'F' || key == 'L') {
-        if (inRestaurant(camera.x,camera.z) && camera.y<3) {
-            if (key=='F') restaurant.interact(camera.x,camera.z-restaurantZ);
-            else restaurant.light=!restaurant.light;
-        }
-        else if (key=='F' && inHarbor(camera.x,camera.z)) tryLaunch(camera);
-        else if (inPark(camera.x,camera.z)) parkControl(camera,key);
-        else interact(camera,key);
-    }
     if (key == '1' || key == 'R') {
         // منظر المدينة من جهة المرفأ. يبقى الحي يسارًا وموقع المطعم في الوسط.
         camera = Camera{};
@@ -87,13 +95,22 @@ void selectView(int key) {
     }
 }
 
+// ننفّذ هذه الأوامر مرة لكل ضغطة. تستمر الحركة في update طالما المفتاح مضغوط.
+static void handleKeyPress(int key) {
+    if (key == 'K') toggleAudio();
+    else if (key == 'G') boardVehicle(camera);
+    else if (driver >= 0 || sub.aboard) return;
+    else if (key == 'F' || key == 'L') interactNearby(key);
+    else selectView(key);
+}
+
 LRESULT CALLBACK windowProc(HWND window, UINT message, WPARAM key, LPARAM data) {
     static int lastX, lastY;
     int x = GET_X_LPARAM(data), y = GET_Y_LPARAM(data);
     switch (message) {
     case WM_KEYDOWN:
         if (key == VK_ESCAPE) PostQuitMessage(0);
-        if (key < 256 && !keys[key]) selectView(int(key));
+        if (key < 256 && !keys[key]) handleKeyPress(int(key));
         if (key < 256) keys[key] = true;
         return 0;
     case WM_KEYUP:
@@ -160,7 +177,7 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
     RECT size = {0, 0, h * 16 / 9, h};
     AdjustWindowRect(&size, WS_OVERLAPPEDWINDOW, FALSE);
     HWND window = CreateWindowW(wc.lpszClassName,
-        L"Sea Floor | 1 City  2 Orbit  3/4 Trenches  5-8 Homes  9/0 Park  N Restaurant  M Entrance  H Harbor  B/T Rocket  P Boat  G Enter/Exit  WASD Drive  F/L Action",
+        L"Sea Floor | 1 City  2 Orbit  3/4 Trenches  5-8 Homes  9/0 Park  N/M Diner  H Marina  B/T Rocket  P Boat  U Sub  G Enter/Exit  WASD Drive  E/Q Up/Down",
         WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
         size.right - size.left, size.bottom - size.top, nullptr, nullptr, app, nullptr);
     if (!window) return 1;
@@ -181,6 +198,7 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
     }
     selectView('1');
     ShowWindow(window, show);
+    startAudio(window);
     SetTimer(window, 1, 16, nullptr);
     ULONGLONG last = GetTickCount64();
     MSG msg;
@@ -196,6 +214,7 @@ int WINAPI WinMain(HINSTANCE app, HINSTANCE, LPSTR, int show) {
         }
         DispatchMessageW(&msg);
     }
+    stopAudio();
     wglMakeCurrent(nullptr, nullptr);
     wglDeleteContext(context);
     ReleaseDC(window, dc);
