@@ -4,6 +4,8 @@
 /Underwater/src/.vscode/
 /Underwater/.vscode/*
 !/Underwater/.vscode/settings.json
+!/Underwater/.vscode/tasks.json
+!/Underwater/.vscode/launch.json
 **/.vs/
 **/build/
 *.o
