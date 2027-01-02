@@ -42,8 +42,3 @@ BOATCAR_MTL RCDATA "assets/OBJ/BoatCar.mtl"
 
 MUSIC RCDATA "assets/Audio/Music.wav"
 ROCKET RCDATA "assets/Audio/Rocket.wav"
-ENGINE RCDATA "assets/Audio/Engine.wav"
-REEF RCDATA "assets/Audio/Reef.wav"
-DINER RCDATA "assets/Audio/Diner.wav"
-PARK RCDATA "assets/Audio/Park.wav"
-HARBOR RCDATA "assets/Audio/Harbor.wav"

@@ -23,13 +23,13 @@ void loadScene(HDC dc, Camera& camera) {
 }
 
 void updateScene(Camera& camera, float dt) {
-    // نحرّك الزائر أولاً حتى تعتمد الأبواب والأصوات موقعه الجديد.
+    // نحرّك الزائر أولاً حتى تعتمد الأبواب موقعه الجديد.
     updateMovement(camera,dt);
     updateDoors(dt, camera);
     restaurant.update(dt,camera.x,camera.z-restaurantZ);
     updatePark(dt);
     updateHarbor(camera,dt);
-    updateAudio(camera,dt);
+    updateAudio(dt);
     timeInWater += dt;
 }
 
